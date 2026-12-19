@@ -29,6 +29,9 @@ import type { SlurmNode } from "@/lib/data"
 const ALL = "all"
 /** 작업을 받을 수 없는 상태 (예: DOWN, DOWN+DRAIN, IDLE+DRAIN, DOWN+NOT_RESPONDING) */
 const unavailable = (state: string) => /DOWN|DRAIN|FAIL|NOT_RESPONDING/.test(state)
+/** 지금 바로 쓸 수 있는 GPU 가 남은 노드: 빈 GPU 가 있고, 작업을 받을 수 있는 상태 */
+const free = (node: SlurmNode) =>
+  node.gpus_used < node.gpus_total && !unavailable(node.state)
 
 export function SlurmPage({ nodes }: { nodes: SlurmNode[] | null }) {
   const [query, setQuery] = useState("")
@@ -100,7 +103,14 @@ export function SlurmPage({ nodes }: { nodes: SlurmNode[] | null }) {
         </TableHeader>
         <TableBody>
           {shown.map((node) => (
-            <TableRow key={node.node}>
+            <TableRow
+              key={node.node}
+              className={
+                free(node)
+                  ? "bg-green-100 hover:bg-green-200/70 dark:bg-green-900/40 dark:hover:bg-green-900/60"
+                  : undefined
+              }
+            >
               <TableCell className="font-medium">
                 <div className="flex items-center gap-1">
                   <FavoriteButton
