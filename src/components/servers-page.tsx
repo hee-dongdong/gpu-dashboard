@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ChevronDown, ChevronRight, CircleX } from "lucide-react"
 
+import { FavoriteButton, favoritesFirst, useFavorites } from "@/components/favorite"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import {
@@ -23,6 +24,7 @@ const models = (server: Server) =>
 
 export function ServersPage({ servers }: { servers: Server[] }) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
+  const [favorites, toggleFavorite] = useFavorites("gpu-dashboard-fav-servers")
 
   const toggle = (name: string) => {
     const next = new Set(folded)
@@ -65,12 +67,17 @@ export function ServersPage({ servers }: { servers: Server[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {servers.map((server) => {
+          {favoritesFirst(servers, (server) => favorites.has(server.name)).map((server) => {
             const open = server.ok && !folded.has(server.name)
             return [
               <TableRow key={server.name} className="bg-muted/50">
                 <TableCell colSpan={4}>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <FavoriteButton
+                      name={server.name}
+                      on={favorites.has(server.name)}
+                      onToggle={() => toggleFavorite(server.name)}
+                    />
                     {server.ok ? (
                       <button
                         type="button"

@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { Check, CircleX, Search } from "lucide-react"
 
+import { FavoriteButton, favoritesFirst, useFavorites } from "@/components/favorite"
+
 import {
   InputGroup,
   InputGroupAddon,
@@ -31,6 +33,7 @@ const unavailable = (state: string) => /DOWN|DRAIN|FAIL|NOT_RESPONDING/.test(sta
 export function SlurmPage({ nodes }: { nodes: SlurmNode[] | null }) {
   const [query, setQuery] = useState("")
   const [partition, setPartition] = useState(ALL)
+  const [favorites, toggleFavorite] = useFavorites("gpu-dashboard-fav-slurm")
 
   if (nodes === null) {
     return (
@@ -45,10 +48,13 @@ export function SlurmPage({ nodes }: { nodes: SlurmNode[] | null }) {
 
   const partitions = [...new Set(nodes.map((node) => node.partition))].sort()
   const word = query.trim().toLowerCase()
-  const shown = nodes.filter(
-    (node) =>
-      (partition === ALL || node.partition === partition) &&
-      node.node.toLowerCase().includes(word)
+  const shown = favoritesFirst(
+    nodes.filter(
+      (node) =>
+        (partition === ALL || node.partition === partition) &&
+        node.node.toLowerCase().includes(word)
+    ),
+    (node) => favorites.has(node.node)
   )
   const sum = (pick: (node: SlurmNode) => number) =>
     shown.reduce((total, node) => total + pick(node), 0)
@@ -95,7 +101,16 @@ export function SlurmPage({ nodes }: { nodes: SlurmNode[] | null }) {
         <TableBody>
           {shown.map((node) => (
             <TableRow key={node.node}>
-              <TableCell className="font-medium">{node.node}</TableCell>
+              <TableCell className="font-medium">
+                <div className="flex items-center gap-1">
+                  <FavoriteButton
+                    name={node.node}
+                    on={favorites.has(node.node)}
+                    onToggle={() => toggleFavorite(node.node)}
+                  />
+                  {node.node}
+                </div>
+              </TableCell>
               <TableCell className="hidden sm:table-cell">
                 {node.partition}
               </TableCell>
